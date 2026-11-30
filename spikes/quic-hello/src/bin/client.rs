@@ -27,6 +27,14 @@ async fn main() -> anyhow::Result<()> {
         .context("handshake with server failed")?;
     println!("connected to {}", conn.remote_address());
 
+    let (mut send, mut recv) = conn.open_bi().await?;
+
+    send.write_all(b"hello server").await?;
+    send.finish()?;
+
+    let msg = recv.read_to_end(1024).await?;
+    println!("{}", str::from_utf8(&msg)?);
+
     conn.close(0u32.into(), b"done");
     endpoint.wait_idle().await;
     Ok(())

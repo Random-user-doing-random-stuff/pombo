@@ -21,5 +21,13 @@ async fn main() -> anyhow::Result<()> {
         .context("endpoint closed before any connection")?;
     let conn = incoming.await?;
     println!("{}", conn.remote_address());
+
+    let (mut send, mut recv) = conn.accept_bi().await?;
+    let msg = recv.read_to_end(1024).await?;
+    println!("{}", str::from_utf8(&msg)?);
+
+    send.write_all(b"hello client").await?;
+    send.finish()?;
+    conn.closed().await;
     Ok(())
 }
